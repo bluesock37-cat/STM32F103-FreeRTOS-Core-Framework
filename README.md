@@ -92,19 +92,27 @@ NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인�
 
 검증 및 출력 결과 (Verification Log)
 
-PC 시리얼 터미널 (Baud Rate : 115200) 연결 후 파란색 버튼(B1)을 누르는 동작 및 주기적 데이터 처리 결과 :
-```
-[SensorTask] ADC Data Generated: 150  
- >> [ControlTask] Queue Rx Value: 150 
-[SensorTask] ADC Data Generated: 200 
- >> [ControlTask] Queue Rx Value: 200 
-[SensorTask] ADC Data Generated: 250 
- >> [ControlTask] Queue Rx Value: 250 
- >> [ControlTask] Button(B1) Interrupt Event Received! Toggle LED.
- >> [ControlTask] Queue Rx Value: 9999 
-[SensorTask] ADC Data Generated: 300 
- >> [ControlTask] Queue Rx Value: 300
-```
+<table>
+	<tr>
+		<td align="center"><b>NUCLEO-F103RB 보드 동작</b></td>
+		<td align="center"><b>PuTTY 시리얼 터미널 로그</b></td>
+	</tr>
+	<tr>
+		<td align="center">
+			<!-- 보드 동작 GIF 이미지 경로 -->
+			<img src="docs/images/board_demo.gif" width="400" alt="Board Demo"/>
+		</td>
+		<td align="center">
+			<!-- PuTTy 캡처 이미지 경로 -->
+			<img src="docs/images/putty_log.png" width="400" alt="PuTTY Log"/>
+		</td>
+	</tr>
+	<tr>
+		<td align="left" colspan="2">
+			<b>동작 설명</b>: 보드의 파란색 버튼(B1)을 누르면, 하드웨어 EXTI/UART 인터럽트가 발생하여 <code>ControlTask</code>에 의해 LED(LD2)가 토글되고 실시간 로그가 출력됩니다.
+		</td>
+	</tr>
+</table>
 
 ---
 

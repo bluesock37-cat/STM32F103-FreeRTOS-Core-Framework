@@ -104,7 +104,7 @@ NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인�
 		</td>
 		<td align="center">
 			<!-- PuTTy 캡처 이미지 경로 -->
-			<img src="docs/images/putty_log.png" width="400" alt="PuTTY Log"/>
+			<img src="docs/images/putty_log.png" width="800" alt="PuTTY Log"/>
 		</td>
 	</tr>
 	<tr>

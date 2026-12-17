@@ -41,11 +41,12 @@ NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인�
    ├── SensorTask (Priority: BelowNormal) ───────────────┘ ─── (Periodic ADC Data) 
    │    └── 1000ms Loop: Generate Data -> Queue Put -> UART Log 
    │ 
-   └── ControlTask (Priority: AboveNormal)         └── Queue Get (Wait Forever) -> Event Analysis -> LED Toggle / UART Log 
+   └── ControlTask (Priority: AboveNormal)         
+        └── Queue Get (Wait Forever) -> Event Analysis -> LED Toggle / UART Log 
 
 [ Hardware Timebase & Monitoring ] 
    ├── TIM4 Timer ───────────────► HAL Timebase Source (1ms SysTick separation) 
-   └── USART2 (PA2/PA3) ─────────► ST-LINK Virtual COM Port (printf Redirection)
+   └── USART2 TX (PA2/PA3) ─────────► ST-LINK Virtual COM Port (printf Redirection)
 ```
 
 ---
@@ -57,7 +58,12 @@ NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인�
 
 2. 하드웨어 인터럽트(ISR)와 태스크 간 비동기 메시지 큐 통신
 	버튼 눌림(PC13 / EXTI13) 발생 시, ISR 내에서 CPU 대기(Block) 상태가 발생하지 않도록 Timeout 0U 옵션으로 osMessageQueuePut()을 호출하여 이벤트 코드(9999)를 제어 태스크로 즉시 전송.
-3. USART2 printf 시스템 콜 리디렉션
+
+3. USART2 수신(RX) 인터럽트 기반 양방향 명령어 제어
+    PC 시리얼 터미널 키보드 입력을 처리하기 위해 1바이트 수신 인터럽트(HAL_UART_Receive_IT) 및 콜백 함수(HAL_UART_RxCpltCallback) 구현.
+	수신 완료 콜백 내부에서 인터럽트를 연속 재등록하고, 수신한 문자의 ASCII 코드('1', '0', 't')를 메시지 큐로 전달하여 ControlTask에서 LED 강제 켜기/끄기/토글 제어 수행.
+
+4. USART2 printf 시스템 콜 리디렉션
 	Low-level C 라이브러리의 \_write() 함수를 재정의하여 HAL_UART_Transmit() 와 연결, 별도의 외부 시리얼 모듈 없이도 USB 연결만으로 PC 터미널로 디버깅 로그 출력 가능.
 
 ---

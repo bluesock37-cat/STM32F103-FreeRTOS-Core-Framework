@@ -120,6 +120,21 @@ NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인�
 			<b>동작 설명</b>: 보드의 파란색 버튼(B1)을 누르면, 하드웨어 EXTI/UART 인터럽트가 발생하여 <code>ControlTask</code>에 의해 LED(LD2)가 토글되고 실시간 로그가 출력됩니다.
 		</td>
 	</tr>
+	<tr>
+		<td align="center">
+			<!-- 보드 동작 GIF 이미지 경로 -->
+			<img src="docs/images/board_demo_1-1.gif" width="400" alt="Board Demo"/>
+		</td>
+		<td align="center">
+			<!-- PuTTy 캡처 이미지 경로 -->
+			<img src="docs/images/putty_log_1-1.png" width="800" alt="PuTTY Log"/>
+		</td>
+	</tr>
+	<tr>
+		<td align="left" colspan="2">
+			<b>동작 설명</b>: PC 터미널에서 <code>'t'</code> 키를 입력하면 하드웨어 EXTI/UART 인터럽트가 발생하여 <code>ControlTask</code>에 의해 LED(LD2)가 제어되고 실시간 로그가 출력됩니다.
+		</td>
+	</tr>
 </table>
 
 ---
@@ -127,7 +142,7 @@ NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인�
 향후 확장 로드맵 (Future Extensions)
 
 1. 양방향 시리얼 제어 (UART RX Interrupt)
-	PC 터미널에서 제어 명령어 (키보드 입력) 수신 시 수집 주기 및 동작 모드 동적 변경
+	PC 터미널에서 제어 명령어 (키보드 입력) 수신 시 수집 주기 및 ~~동작 모드~~ 동적 변경
 
 2. 센서 및 디스플레이 모듈 연동
 	I2C 센서(BMP180/MPU6050) 데이터 수집 및 SPI TFT 디스플레이 실시간 출력

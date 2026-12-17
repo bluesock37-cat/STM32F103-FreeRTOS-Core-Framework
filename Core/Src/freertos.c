@@ -166,7 +166,22 @@ void StartControlTask(void *argument)
 				/* LD2 (PA5) LED 상태 반전 */
 				HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
 			}
-
+			/* PC 터미널 키보드 RX 명령어 처리 (ASCII 코드 범위) */
+			else if (g_received_value == '1')
+			{
+				printf(" >> [CMD Received: '1'] LED FORCE 0N\r\n");
+				HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_SET);
+			}
+			else if (g_received_value == '0')
+			{
+				printf(" >> [CMD Received: '0'] LED FORCE OFF\r\n");
+				HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_RESET);
+			}
+			else if (g_received_value == 't' || g_received_value == 'T')
+			{
+				printf(" >> [CMD Received: 't'] LED TOGGLE\r\n");
+				HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
+			}
 			/* 임계값 1000 이상일 경우 LD2(녹색 LED) 토글 및 고속 점멸 */
 			else if (g_received_value > 1000)
 			{
@@ -194,6 +209,27 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 
 		/* ISR(인터럽트) 내부에서 큐로 이벤트 전송 (Timeout은 반드시 0U 설정) */
 		osMessageQueuePut(dataQueueHandle, (void*)&btn_event_code, 0U, 0U);
+	}
+}
+
+extern uint8_t g_uart_rx_byte;
+extern UART_HandleTypeDef huart2;
+
+/**
+ * @brief UART 수신 완료 인터럽트 콜백 함수
+ */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+	if (huart->Instance == USART2)
+	{
+		/* 입력받은 문자를 ASCII 코드 이벤트 수치로 큐에 전송 (예: '1'=0x31, '2'=0x32, 'r'=0x72 등) */
+		uint32_t rx_cmd_code = (uint32_t)g_uart_rx_byte;
+
+		/* ISR 내부 전송이므로 Timeout 0U 지정 */
+		osMessageQueuePut(dataQueueHandle, (void*)&rx_cmd_code, 0U, 0U);
+
+		/* 다음 문자를 받기 위해 RX 인터럽트 재활성화 (재등록 필수) */
+		HAL_UART_Receive_IT(&huart2, &g_uart_rx_byte, 1);
 	}
 }
 /* USER CODE END FunctionPrototypes */

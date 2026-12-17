@@ -44,7 +44,7 @@
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
-
+uint8_t g_uart_rx_byte = 0; /* UART RX 1바이트 수신 버퍼 */
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -93,7 +93,8 @@ int main(void)
   MX_GPIO_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
-
+  /* USART2 1바이트 수신 인터럽트 개시 */
+  HAL_UART_Receive_IT(&huart2, &g_uart_rx_byte, 1);
   /* USER CODE END 2 */
 
   /* Init scheduler */

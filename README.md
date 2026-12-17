@@ -1,16 +1,17 @@
-NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인터럽트(EXTI), 태스크 간 메시지 큐 통신(osMessageQueue), UART printf 실시간 로그 모니터링 체계를 구축한 임베디드 실시간 시스템(RTOS) 개발 포트폴리오입니다.
+NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인터럽트(EXTI), UART 수신(RX) 키보드 제어 인터럽트, 태스크 간 메시지 큐 통신(osMessageQueue), UART printf 실시간 로그 모니터링 체계를 구축한 임베디드 실시간 시스템(RTOS) 개발 포트폴리오입니다.
 
 ---
 
 프로젝트 개요 (Project Overview)
 
-본 프로젝트는 단일 스레드 기반 순차 실행 방식의 한계를 극복하고, 하드웨어 이벤트에 반응하는 실시간 응답성과 안정적인 멀티태스킹 아키텍처를 검증하기 위해 구축되었습니다.
+본 프로젝트는 단일 스레드 기반 순차 실행 방식의 한계를 극복하고, 하드웨어 이벤트에 반응하는 실시간 응답성과 양방향 제어 멀티태스킹 아키텍처를 검증하기 위해 구축되었습니다.
 
-목표 : RTOS 커널 스케줄링, 비동기 인터럽트 이벤트 처리, 메모리 최적화 및 디버깅 기법 내재화
+목표 : RTOS 커널 스케줄링, 비동기 인터럽트 이벤트 처리, 양방향 시리얼 제어, 메모리 최적화 및 디버깅 기법 내재화
 
 핵심 개발 내용 :
 	FreeRTOS (CMSIS-OS v2) 기반 독립 센서/제어 태스크 멀티태스킹
-	하드웨어 EXTI 인터럽트와 메시지 큐 연동 (Decoupled Event Handling)
+	하드웨어 EXTI 인터럽트 및 UART RX 수신 인터럽트와 메시지 큐 연동 (Decoupled Event Handling)
+	PC 키보드 명령어 입력('1', '0', 't') 기반 LED 양방향 액추에이터 제어 (Command Interpreter)
 	ST-LINK Virtual COM Port 기반 USART2 printf 리디렉션 모니터링
 	메모리 오버플로우 및 컴파일러 레지스터 최적화 버그 디버깅 및 해결
 
@@ -23,7 +24,7 @@ NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인�
 | Hardware          | NUCLEO-F103RB (MCU: STM32F103RBT6, ARM Cortex-M3, 72MHz, Flash 128KB, RAM 20KB) |
 | Development Tool  | STM32CubeIDE, STM32CubeMX                                                       |
 | RTOS / Library    | FreeRTOS (CMSIS-OS v2 Interface), STM32Cube HAL                                 |
-| Debugging / Tools | ST-Link/V2-1 (SWD GDB Debugger), Tera Term / Serial Terminal (115200 Baud)      |
+| Debugging / Tools | ST-Link/V2-1 (SWD GDB Debugger), PuTTY / Serial Terminal (115200 Baud)      |
 
 ---
 
@@ -31,12 +32,13 @@ NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인�
 ```
 [ Hardware Layer ] 
    ├── PC13 Push Button (B1) ──> EXTI13 Interrupt (Falling Edge) 
+   ├── PC Terminal Keyboard -> USART2 RX Interrupt (1-Byte IT Buffer)
    └── PA5 User LED (LD2) <── GPIO Output Control 
 
 [ RTOS Core & Inter-Task Communication ] 
-   ├── EXTI13 ISR ───────────────► [ osMessageQueue ] ─── (Async Event Code: 9999) 
-   │                                     ▲ 
-   ├── SensorTask (Priority: BelowNormal) ┘ ─── (Periodic ADC Data) 
+   ├── EXTI13 ISR (Button Event) ───────────────► [ osMessageQueue ] ─── (Async Event Code: 9999) 
+   │                                                     ▲ 
+   ├── SensorTask (Priority: BelowNormal) ───────────────┘ ─── (Periodic ADC Data) 
    │    └── 1000ms Loop: Generate Data -> Queue Put -> UART Log 
    │ 
    └── ControlTask (Priority: AboveNormal)         └── Queue Get (Wait Forever) -> Event Analysis -> LED Toggle / UART Log 

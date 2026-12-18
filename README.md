@@ -155,7 +155,9 @@ NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인�
 	<tr>
 		<td align="center">
 			<!-- 보드 동작 GIF 이미지 경로 -->
-			<img src="docs/images/board_demo_1-2.gif" width="400" alt="Board Demo"/>
+			<img src="docs/images/board_demo_1-2-s.gif" width="400" alt="Board Demo"/>
+			<img src="docs/images/board_demo_1-2-n.gif" width="400" alt="Board Demo"/>
+			<img src="docs/images/board_demo_1-2-f.gif" width="400" alt="Board Demo"/>
 		</td>
 		<td align="center">
 			<!-- PuTTy 캡처 이미지 경로 -->

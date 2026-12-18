@@ -115,60 +115,59 @@ NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인�
 
 ---
 
-검증 및 출력 결과 (Verification Log)
+### 검증 및 출력 결과 (Verification Log) 
 
 <table>
-	<tr>
-		<td align="center"><b>NUCLEO-F103RB 보드 동작</b></td>
-		<td align="center"><b>PuTTY 시리얼 터미널 로그</b></td>
-	</tr>
-	<tr>
+	<theader>  
+		<tr> 
+			<td align="center" width="50%"><b>NUCLEO-F103RB 보드 동작 (GIF)</b></td> 
+			<td align="center" width="50%"><b>PuTTY 시리얼 터미널 로그 (PNG)</b></td> 
+		</tr>  
+	</theader>
+	<tbody>	
+		<tr> 
+			<td align="center">  
+				<img src="docs/images/board_demo.gif" width="100%" alt="Board Demo Button"/>
+			</td> 
+			<td align="center">  
+				<img src="docs/images/putty_log.png" width="100%" alt="PuTTY Log Button"/>
+			</td> 
+		</tr> 
+		<tr> 
+			<td align="left" colspan="2"> 
+				<b>동작 1 (버튼 제어)</b>: 보드의 파란색 버튼(B1)을 누르면 EXTI13 하드웨어 인터럽트가 발생하여 <code>ControlTask</code>에 의해 LED(LD2)가 반전(Toggle)되고 실시간 로그가 출력됩니다. 
+			</td> 
+		</tr>  
+		<tr> 
+			<td align="center">  
+				<img src="docs/images/board_demo_1-1.gif" width="100%" alt="Board Demo Keyboard"/>
+			</td> 
+			<td align="center">  
+				<img src="docs/images/putty_log_1-1.png" width="100%" alt="PuTTY Log Keyboard"/>
+			</td> 
+		</tr> 
+		<tr> 
+			<td align="left" colspan="2">
+				<b>동작 2 (키보드 제어)</b>: PC 터미널에서 <code>'t'</code> 키를 입력하면 USART2 RX 인터럽트가 발생하여 <code>ControlTask</code>에 의해 LED(LD2)가 토글 제어됩니다. 
+			</td> 
+		</tr>  
+		<tr> 
 		<td align="center">
-			<!-- 보드 동작 GIF 이미지 경로 -->
-			<img src="docs/images/board_demo.gif" width="400" alt="Board Demo"/>
-		</td>
-		<td align="center">
-			<!-- PuTTy 캡처 이미지 경로 -->
-			<img src="docs/images/putty_log.png" width="800" alt="PuTTY Log"/>
-		</td>
-	</tr>
-	<tr>
-		<td align="left" colspan="2">
-			<b>동작 설명</b>: 보드의 파란색 버튼(B1)을 누르면, 하드웨어 EXTI/UART 인터럽트가 발생하여 <code>ControlTask</code>에 의해 LED(LD2)가 토글되고 실시간 로그가 출력됩니다.
-		</td>
-	</tr>
-	<tr>
-		<td align="center">
-			<!-- 보드 동작 GIF 이미지 경로 -->
-			<img src="docs/images/board_demo_1-1.gif" width="400" alt="Board Demo"/>
-		</td>
-		<td align="center">
-			<!-- PuTTy 캡처 이미지 경로 -->
-			<img src="docs/images/putty_log_1-1.png" width="800" alt="PuTTY Log"/>
-		</td>
-	</tr>
-	<tr>
-		<td align="left" colspan="2">
-			<b>동작 설명</b>: PC 터미널에서 <code>'t'</code> 키를 입력하면 하드웨어 EXTI/UART 인터럽트가 발생하여 <code>ControlTask</code>에 의해 LED(LD2)가 제어되고 실시간 로그가 출력됩니다.
-		</td>
-	</tr>
-	<tr>
-		<td align="center">
-			<!-- 보드 동작 GIF 이미지 경로 -->
-			<img src="docs/images/board_demo_1-2-s.gif" width="400" alt="Board Demo"/>
-			<img src="docs/images/board_demo_1-2-n.gif" width="400" alt="Board Demo"/>
-			<img src="docs/images/board_demo_1-2-f.gif" width="400" alt="Board Demo"/>
-		</td>
-		<td align="center">
-			<!-- PuTTy 캡처 이미지 경로 -->
-			<img src="docs/images/putty_log_1-2.png" width="800" alt="PuTTY Log"/>
-		</td>
-	</tr>
-	<tr>
-		<td align="left" colspan="2">
-			<b>동작 설명</b>: PC 터미널에서 <code>'s', 'n', 'f'</code> 키를 입력하면 하드웨어 EXTI/UART 인터럽트가 발생하여 <code>ControlTask</code>에 의해 센서 출력의 동적 주기가 제어되어 로그로 출력됩니다.
-		</td>
-	</tr>
+			<img src="docs/images/board_demo_1-2-s.gif" width="31%" alt="Slow 2000ms"/>
+			<img src="docs/images/board_demo_1-2-n.gif" width="31%" alt="Normal 1000ms"/>
+			<img src="docs/images/board_demo_1-2-f.gif" width="31%" alt="Fast 200ms"/>     
+			<br /><sub><b>[SLOW (s) / NORMAL (n) / FAST (f)]</b></sub> 
+		</td> 
+		<td align="center">  
+			<img src="docs/images/putty_log_1-2.png" width="100%" alt="PuTTY Log Period"/>
+		</td> 
+		</tr> 
+		<tr> 
+			<td align="left" colspan="2"> 
+				<b>동작 3 (주기 동적 변경)</b>: PC 터미널에서 <code>'s'</code>(2000ms), <code>'n'</code>(1000ms), <code>'f'</code>(200ms) 키를 입력하면 센서 수집 주기가 동적으로 변경되어 실시간 로그에 반영됩니다. 
+			</td> 
+		</tr>
+	</tbody>
 </table>
 
 ---

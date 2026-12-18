@@ -38,7 +38,7 @@ NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인�
 [ RTOS Core & Inter-Task Communication ] 
    ├── EXTI13 ISR (Button Event) ─────► [ osMessageQueue ] ─── (Event: BUTTON_PUSH / 9999) 
    ├── USART2 RX ISR (Keyboard Cmd) ──► [ osMessageQueue ] ─── (Event: UART_CMD / ASCII) 
-   │ 									▲ 
+   │ 						▲ 
    ├── SensorTask (Priority: BelowNormal) ─────┘ ─── (Event: SENSOR_DATA / Dynamic Period) 
    │ 	└── Dynamic Delay Loop (g_sensor_period_ms: 200 ~ 2000ms)
    │ 

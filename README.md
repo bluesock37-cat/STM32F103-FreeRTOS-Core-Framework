@@ -159,7 +159,7 @@ NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인�
 			<br /><sub><b>[SLOW (s) / NORMAL (n) / FAST (f)]</b></sub> 
 		</td> 
 		<td align="center">  
-			<img src="docs/images/putty_log_1-2.png" width="100%" alt="PuTTY Log Period"/>
+			<img src="docs/images/putty_log_1-2.gif" width="100%" alt="PuTTY Log Period"/>
 		</td> 
 		</tr> 
 		<tr> 

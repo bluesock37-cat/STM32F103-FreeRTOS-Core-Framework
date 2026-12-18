@@ -56,6 +56,7 @@ osMessageQueueId_t dataQueueHandle;
 
 volatile uint32_t g_simulated_adc_value = 100;
 volatile uint32_t g_received_value = 0;
+volatile uint32_t g_sensor_period_ms = 1000; /* 기본 센서 수집 주기: 1000ms */
 volatile osStatus_t status;
 
 /* Task Attributes */
@@ -138,7 +139,8 @@ void StartSensorTask(void *argument)
 
 		/* 큐(Queue)로 센서 데이터 전송 (Timeout: 100ms) */
 		osMessageQueuePut(dataQueueHandle, (void*)&g_simulated_adc_value, 0U, 100);
-		osDelay(1000); /* 로그 관찰을 위해 1초(1000ms) 주기로 변경 */
+		/* 고정 1000 대신 변수로 딜레이 주기 변경 */
+		osDelay(g_sensor_period_ms); 
 	}
 	/* USER CODE END StartSensorTask */
 }
@@ -181,6 +183,21 @@ void StartControlTask(void *argument)
 			{
 				printf(" >> [CMD Received: 't'] LED TOGGLE\r\n");
 				HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
+			}
+			else if (g_received_value == 'f' || g_received_value == 'F') 
+			{ 
+				g_sensor_period_ms = 200; 
+				printf(" >> [CMD Received: 'f'] Sensor Period Changed -> 200ms (FAST)\r\n"); 
+			} 
+			else if (g_received_value == 's' || g_received_value == 'S') 
+			{ 
+				g_sensor_period_ms = 2000; 
+				printf(" >> [CMD Received: 's'] Sensor Period Changed -> 2000ms (SLOW)\r\n"); 
+			} 
+			else if (g_received_value == 'n' || g_received_value == 'N') 
+			{ 
+				g_sensor_period_ms = 1000; 
+				printf(" >> [CMD Received: 'n'] Sensor Period Changed -> 1000ms (NORMAL)\r\n"); 
 			}
 			/* 임계값 1000 이상일 경우 LD2(녹색 LED) 토글 및 고속 점멸 */
 			else if (g_received_value > 1000)

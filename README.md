@@ -36,7 +36,7 @@ NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인�
    └── PA5 User LED (LD2) <── GPIO Output Control 
 
 [ RTOS Core & Inter-Task Communication ] 
-   ├── EXTI13 ISR (Button Event) ─────► [ osMessageQueue ] ─── (Event: BUTTON_PUSH / 9999) 
+   ├── EXTI13 ISR (Button Event) ─────► [ osMessageQueue ] ─── (Event: BUTTON_PUSH / 1) 
    ├── USART2 RX ISR (Keyboard Cmd) ──► [ osMessageQueue ] ─── (Event: UART_CMD / ASCII) 
    │ 						▲ 
    ├── SensorTask (Priority: BelowNormal) ──────┘ ─── (Event: SENSOR_DATA / Dynamic Period) 
@@ -183,4 +183,4 @@ NUCLEO-F103RB 보드와 FreeRTOS(CMSIS-OS v2)를 활용하여 하드웨어 인�
 3. micro-ROS 미들웨어 연동
 	ROS2 메시지 패싱 미들웨어를 올리고 자율주행 로봇 센서 노드/모터 제어 노드로 확장
 
-4. 구조체 기반 큐(SystemEvent_t) 아키텍처 설계 (설계 및 한계점 극복 방안 정립 완료)
+4. ~~구조체 기반 큐(SystemEvent_t) 아키텍처 설계 (설계 및 한계점 극복 방안 정립 완료)~~

@@ -31,7 +31,18 @@
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
+/* 1. 이벤트 출처 구분 열거형 */
+typedef enum {
+	EVENT_TYPE_SENSOR = 0,	/* 센서 주기 수집 데이터 */
+	EVENT_TYPE_BUTTON,		/* EXTI13 하드웨어 버튼 인터럽트 */
+	EVENT_TYPE_UART_CMD		/* USART2 RX 키보드 명령어 인터럽트 */
+} EventType_t;
 
+/* 2. 큐 전송용 통합 메시지 구조체 */
+typedef struct {
+	EventType_t type;		/* 이벤트 타입 (SENSOR / BUTTON / UART_CMD) */
+	uint32_t	value;		/* 실제 데이터 Payload (ADC 수치, ASCII 코드 등) */
+} SystemEvent_t;
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -46,6 +57,9 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN Variables */
+extern UART_HandleTypeDef huart2;	/* main.c에 정의된 huart2 참조 */
+extern uint8_t g_uart_rx_byte;		/* main.c의 수신 버퍼 참고 */
+
 /* Task Handles */
 osThreadId_t defaultTaskHandle;
 osThreadId_t sensorTaskHandle;
@@ -77,7 +91,7 @@ const osThreadAttr_t controlTask_attributes = {
 		.stack_size = 256 * 4,
 		.priority = (osPriority_t) osPriorityAboveNormal,
 };
-
+/* dataQueue 생성 구문 (약 16개 메세지 저장) */
 const osMessageQueueAttr_t dataQueue_attributes = {
 		.name = "dataQueue"
 };
@@ -95,8 +109,8 @@ void MX_FREERTOS_Init(void); /* FreeRTOS Initialization */
  * @brief	FreeRTOS initialization and creation of threads/queues
  */
 void MX_FREERTOS_Init(void) {
-	/* Create Message Queue (Depth: 8, Size: unit32_t) */
-	dataQueueHandle = osMessageQueueNew(8, sizeof(uint32_t), &dataQueue_attributes);
+	/* 아이템 1개당 크기를 SystemEvent_t (8 Bytes)로 할당 */
+	dataQueueHandle = osMessageQueueNew(16, sizeof(SystemEvent_t), &dataQueue_attributes);
 
 	/* Create Threads */
 	defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
@@ -126,21 +140,28 @@ void StartDefaultTask(void *argument)
 void StartSensorTask(void *argument)
 {
 	/* USER CODE BEGIN StartSensorTask */
+	SystemEvent_t send_evt;
+
 	for(;;)
 	{
+		/* 데이터 및 타입 세팅 */
+		send_evt.type = EVENT_TYPE_SENSOR;
+		send_evt.value = g_simulated_adc_value;
+
+		/* 큐 전송 (구조체 주소 전달) */
+		osMessageQueuePut(dataQueueHandle, &send_evt, 0U, 0U);
+
+		/* PC 터미널로 센서 수집 로그 출력 */
+		printf("[SensorTask] ADC Data Generated: %lu\r\n", send_evt.value);
+
 		/* 가상의 센서 값 측정 (예: ADC 읽기) */
 		g_simulated_adc_value += 50;
 		if (g_simulated_adc_value > 2000) {
 			g_simulated_adc_value = 100;
 		}
 
-		/* PC 터미널로 센서 수집 로그 출력 */
-		printf("[SensorTask] ADC Data Generated: %lu\r\n", g_simulated_adc_value);
-
-		/* 큐(Queue)로 센서 데이터 전송 (Timeout: 100ms) */
-		osMessageQueuePut(dataQueueHandle, (void*)&g_simulated_adc_value, 0U, 100);
 		/* 고정 1000 대신 변수로 딜레이 주기 변경 */
-		osDelay(g_sensor_period_ms); 
+		osDelay(g_sensor_period_ms);
 	}
 	/* USER CODE END StartSensorTask */
 }
@@ -152,62 +173,71 @@ void StartSensorTask(void *argument)
 void StartControlTask(void *argument)
 {
 	/* USER CODE BEGIN StartControlTask */
+	SystemEvent_t rx_evt;
 	osStatus_t status;
+
+	/* 수신 인터럽트 최초 개시 */
+	HAL_UART_Receive_IT(&huart2, &g_uart_rx_byte, 1);
 
 	for(;;)
 	{
 		/* 큐로부터 데이터 수신 대기 (무한 대기 osWaitForever) */
-		status = osMessageQueueGet(dataQueueHandle, (void*)&g_received_value, NULL, osWaitForever);
+		status = osMessageQueueGet(dataQueueHandle, &rx_evt, NULL, osWaitForever);
 
 		if (status == osOK)
 		{
-			/* 버튼 클릭 이벤트(9999)가 수신된 경우 */
-			if (g_received_value == 9999)
+			/* 1차 분기: 이벤트 타입 검사 */
+			switch (rx_evt.type)
 			{
-				printf(" >> [ControlTask] Button(B1) Interrupt Event Received! Toggle LED.\r\n");
-				/* LD2 (PA5) LED 상태 반전 */
+			case EVENT_TYPE_BUTTON:
+				printf(" >> [ControlTask] Button(B1) Interrupt Event! Toggle LED.\r\n");
 				HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
-			}
-			/* PC 터미널 키보드 RX 명령어 처리 (ASCII 코드 범위) */
-			else if (g_received_value == '1')
-			{
-				printf(" >> [CMD Received: '1'] LED FORCE 0N\r\n");
-				HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_SET);
-			}
-			else if (g_received_value == '0')
-			{
-				printf(" >> [CMD Received: '0'] LED FORCE OFF\r\n");
-				HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_RESET);
-			}
-			else if (g_received_value == 't' || g_received_value == 'T')
-			{
-				printf(" >> [CMD Received: 't'] LED TOGGLE\r\n");
-				HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
-			}
-			else if (g_received_value == 'f' || g_received_value == 'F') 
-			{ 
-				g_sensor_period_ms = 200; 
-				printf(" >> [CMD Received: 'f'] Sensor Period Changed -> 200ms (FAST)\r\n"); 
-			} 
-			else if (g_received_value == 's' || g_received_value == 'S') 
-			{ 
-				g_sensor_period_ms = 2000; 
-				printf(" >> [CMD Received: 's'] Sensor Period Changed -> 2000ms (SLOW)\r\n"); 
-			} 
-			else if (g_received_value == 'n' || g_received_value == 'N') 
-			{ 
-				g_sensor_period_ms = 1000; 
-				printf(" >> [CMD Received: 'n'] Sensor Period Changed -> 1000ms (NORMAL)\r\n"); 
-			}
-			/* 임계값 1000 이상일 경우 LD2(녹색 LED) 토글 및 고속 점멸 */
-			else if (g_received_value > 1000)
-			{
-				HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);
-				osDelay(50);
-				HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
+				break;
+			case EVENT_TYPE_UART_CMD:
+				/* 2차 분기: UART 키보드 명령어만 해석 */
+				if (rx_evt.value == '1')
+				{
+					printf(" >> [CMD Received: '1'] LED FORCE ON\r\n");
+					HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_SET);
+				}
+				else if (rx_evt.value == '0')
+				{
+					printf(" >> [CMD Received: '0'] LED FORCE OFF\r\n");
+					HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_RESET);
+				}
+				else if (rx_evt.value == 't' || rx_evt.value == 'T')
+				{
+					printf(" >> [CMD Received: 't'] LED TOGGLE\r\n");
+					HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
+				}
+				else if (rx_evt.value == 'f')
+				{
+					g_sensor_period_ms = 200;
+					printf(" >> [CMD Received: 'f'] Sensor Period: FAST (200ms)\r\n");
+				}
+				else if (rx_evt.value == 's')
+				{
+					g_sensor_period_ms = 2000;
+					printf(" >> [CMD Received: 's'] Sensor Period: SLOW (2000ms)\r\n");
+				}
+				else if (rx_evt.value == 'n')
+				{
+					g_sensor_period_ms = 1000;
+					printf(" >> [CMD Received: 'n'] Sensor Period: NORMAL (1000ms)\r\n");
+				}
+				break;
+
+			case EVENT_TYPE_SENSOR:
+				/* 센서 수치 출력 (키보드/버튼과 완벽하게 격리됨) */
+				printf(" >> [ControlTask] Sensor Value: %lu\r\n", rx_evt.value);
+				break;
+
+			default:
+				break;
+
 			}
 
-			printf(" >> [ControlTask] Queue Rx Value: %lu\r\n", g_received_value);
+
 		}
 	}
 	/* USER CODE END StartControlTask */
@@ -221,11 +251,12 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 	/* PC13 (B1 버튼) 인터럽트 발생 확인 */
 	if (GPIO_Pin == B1_Pin || GPIO_Pin == GPIO_PIN_13)
 	{
-		/* 버튼 클릭 이벤트 코드 (예: 9999) */
-		uint32_t btn_event_code = 9999;
+		SystemEvent_t btn_evt;
+		btn_evt.type = EVENT_TYPE_BUTTON;
+		btn_evt.value = 1;	/* 버튼 1번 눌림 표시 */
 
 		/* ISR(인터럽트) 내부에서 큐로 이벤트 전송 (Timeout은 반드시 0U 설정) */
-		osMessageQueuePut(dataQueueHandle, (void*)&btn_event_code, 0U, 0U);
+		osMessageQueuePut(dataQueueHandle, &btn_evt, 0U, 0U);
 	}
 }
 
@@ -239,11 +270,13 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
 	if (huart->Instance == USART2)
 	{
+		SystemEvent_t uart_evt;
+		uart_evt.type = EVENT_TYPE_UART_CMD;
 		/* 입력받은 문자를 ASCII 코드 이벤트 수치로 큐에 전송 (예: '1'=0x31, '2'=0x32, 'r'=0x72 등) */
-		uint32_t rx_cmd_code = (uint32_t)g_uart_rx_byte;
+		uart_evt.value = (uint32_t)g_uart_rx_byte;
 
 		/* ISR 내부 전송이므로 Timeout 0U 지정 */
-		osMessageQueuePut(dataQueueHandle, (void*)&rx_cmd_code, 0U, 0U);
+		osMessageQueuePut(dataQueueHandle, &uart_evt, 0U, 0U);
 
 		/* 다음 문자를 받기 위해 RX 인터럽트 재활성화 (재등록 필수) */
 		HAL_UART_Receive_IT(&huart2, &g_uart_rx_byte, 1);
